@@ -43,6 +43,8 @@ function LightComponent() {
    const directionalLight1 = new THREE.DirectionalLight(0x00fffc, 0.9)
    directionalLight1.position.set(1, 0.25, 0)
    directionalLight1.castShadow = true
+   directionalLight1.shadow.mapSize.width = 1024 * 2
+   directionalLight1.shadow.mapSize.height = 1024 * 2
    
 
    const hemisphereLight = new THREE.HemisphereLight(0xff0000, 0x0000ff, 0.6) // hemilite takes 3 parameters: color1, color2, intensity. ff0000 is red, 0000ff is blue
@@ -95,20 +97,21 @@ function LightComponent() {
     [hemilitehelper, dirLightHelper, pointLHelper, rectAreaLightHelper].forEach(h => h.visible = v);
     });
 
-   gui.add(hemisphereLight, 'intensity').min(0).max(1).step(0.001).name('Hemisphere Light Intensity')
-   gui.add(directionalLight1, 'intensity').min(0).max(3).step(0.001).name('Directional Light 1 Intensity')
-   gui.add(ambientLight, 'intensity').min(0).max(3).step(0.001).name('Ambient Light Intensity')
-   gui.add(rectAreaLight, 'intensity').min(0).max(3).step(0.001).name('Rect Area Light Intensity')
+    const lightFolder = gui.addFolder('Lights');
+   lightFolder.add(hemisphereLight, 'intensity').min(0).max(1).step(0.001).name('Hemisphere Light Intensity')
+   lightFolder.add(directionalLight1, 'intensity').min(0).max(3).step(0.001).name('Directional Light 1 Intensity')
+   lightFolder.add(ambientLight, 'intensity').min(0).max(3).step(0.001).name('Ambient Light Intensity')
+   lightFolder.add(rectAreaLight, 'intensity').min(0).max(3).step(0.001).name('Rect Area Light Intensity')
    gui.add(rectAreaLight.position, 'x').min(- 5).max(5).step(0.001).name('Rect Area Light X Position')
    gui.add(rectAreaLight.position, 'y').min(- 5).max(5).step(0.001).name('Rect Area Light Y Position')
    gui.add(rectAreaLight.position, 'z').min(- 5).max(5).step(0.001).name('Rect Area Light Z Position')
    gui.add(rectAreaLight, 'width').min(0).max(10).step(0.001).name('Rect Area Light Width')
    gui.add(rectAreaLight.rotation, 'y').min(0).max(6.3).step(0.001).name('Rect Area Light Rotate Y')
-   gui.add(spotLight1, 'intensity').min(0).max(3).step(0.001).name('Spot Light 1 Intensity')
+   lightFolder.add(spotLight1, 'intensity').min(0).max(3).step(0.001).name('Spot Light 1 Intensity')
    gui.add(spotLight1.target.position, 'x').min(- 5).max(5).step(0.001).name('Spot Light 1 X Position')
    gui.add(spotLight1.target.position, 'y').min(- 5).max(5).step(0.001).name('Spot Light 1 Y Position')
    gui.add(spotLight1.target.position, 'z').min(- 5).max(5).step(0.001).name('Spot Light 1 Z Position')
-   gui.add(pointLight1, 'intensity').min(0).max(3).step(0.001).name('Point Light 1 Intensity')
+   lightFolder.add(pointLight1, 'intensity').min(0).max(3).step(0.001).name('Point Light 1 Intensity')
    gui.add(pointLight1.position, 'x').min(- 5).max(5).step(0.001).name('Point Light 1 X Position')
    gui.add(pointLight1.position, 'y').min(- 5).max(5).step(0.001).name('Point Light 1 Y Position')
    gui.add(pointLight1.position, 'z').min(- 5).max(5).step(0.001).name('Point Light 1 Z Position')
@@ -126,6 +129,8 @@ function LightComponent() {
         new THREE.SphereGeometry(0.5, 32, 32),
         material
     )
+    sphere.castShadow = true
+    sphere.receiveShadow = true
     sphere.position.x = - 1.5
 
     const cube = new THREE.Mesh(
@@ -133,11 +138,14 @@ function LightComponent() {
         material
     )
     cube.castShadow = true
+    cube.receiveShadow = true
 
     const torus = new THREE.Mesh(
         new THREE.TorusGeometry(0.3, 0.2, 32, 64),
         material
     )
+    torus.castShadow = true
+    torus.receiveShadow = true
     torus.position.x = 1.5
 
     const plane = new THREE.Mesh(
@@ -147,6 +155,41 @@ function LightComponent() {
     plane.receiveShadow = true
     plane.rotation.x = - Math.PI * 0.5
     plane.position.y = - 0.65
+
+    // Obj positions
+
+    const objectpositions = gui.addFolder('Object Positions');
+    let objPos = { x: 0, y: 0, z: 0 };
+
+    objectpositions.add(objPos, 'x').min(-5).max(5).step(0.01).name('Cube X Position').onChange(v => {
+    cube.position.x = v;
+    });
+    objectpositions.add(objPos, 'y').min(-5).max(5).step(0.01).name('Cube Y Position').onChange(v => {
+    cube.position.y = v;
+    });
+    objectpositions.add(objPos, 'z').min(-5).max(5).step(0.01).name('Cube Z Position').onChange(v => {
+    cube.position.z = v;
+    });
+    
+    objectpositions.add(objPos, 'x').min(-5).max(5).step(0.01).name('Shpere X Position').onChange(v => {
+    sphere.position.x = v;
+    });
+    objectpositions.add(objPos, 'y').min(-5).max(5).step(0.01).name('Shpere Y Position').onChange(v => {
+    sphere.position.y = v;
+    });
+    objectpositions.add(objPos, 'z').min(-5).max(5).step(0.01).name('Shpere Z Position').onChange(v => {
+    sphere.position.z = v;
+    });
+
+    objectpositions.add(objPos, 'x').min(-5).max(5).step(0.01).name(' Torus X Position').onChange(v => {
+    torus.position.x = v;
+    });
+    objectpositions.add(objPos, 'y').min(-5).max(5).step(0.01).name(' Torus Y Position').onChange(v => {
+    torus.position.y = v;
+    });
+    objectpositions.add(objPos, 'z').min(-5).max(5).step(0.01).name(' Torus Z Position').onChange(v => {
+    torus.position.z = v;
+    });
 
     scene.add(sphere, cube, torus, plane)
 
@@ -170,6 +213,7 @@ function LightComponent() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 1);
     renderer.shadowMap.enabled = true
+    
 
     // Controls
     const controls = new OrbitControls(camera, renderer.domElement);
