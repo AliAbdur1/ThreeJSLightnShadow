@@ -1,0 +1,256 @@
+import React, { useEffect, useRef } from 'react'
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import GUI from 'lil-gui';
+import { RectAreaLightHelper } from 'three/examples/jsm/helpers/RectAreaLightHelper.js';
+
+const sizes = {
+  width: window.innerWidth,
+  height: window.innerHeight
+};
+
+function LightComponent() {
+    const canvasRef = useRef(null);
+
+  useEffect(() => {
+    // Debug GUI
+    const gui = new GUI({
+      title: 'Debug UI Settings',
+      width: 300,
+      closeFolders: true
+    });
+    gui.close();
+
+    const toggleGUI = (event) => {
+      if (event.key === 'h') {
+        gui.show(gui._hidden); // toggle debug UI
+      }
+    };
+    window.addEventListener('keydown', toggleGUI);
+
+    
+    // Scene
+    const scene = new THREE.Scene();
+        /**
+     * Lights
+     */
+   const ambientLight = new THREE.AmbientLight()
+   ambientLight.color = new THREE.Color(0xffffff)
+   ambientLight.intensity = 1
+   
+
+   const directionalLight1 = new THREE.DirectionalLight(0x00fffc, 0.9)
+   directionalLight1.position.set(1, 0.25, 0)
+   directionalLight1.castShadow = true
+   
+
+   const hemisphereLight = new THREE.HemisphereLight(0xff0000, 0x0000ff, 0.6) // hemilite takes 3 parameters: color1, color2, intensity. ff0000 is red, 0000ff is blue
+   scene.add(hemisphereLight, directionalLight1, ambientLight)
+
+   const pointLight1 = new THREE.PointLight(0xff9000, 1.5)
+   pointLight1.position.set(-1, 2, -2)
+   pointLight1.castShadow = true
+   scene.add(pointLight1)
+
+   const rectAreaLight = new THREE.RectAreaLight(0x4e00ff, 6, 1, 1)
+   rectAreaLight.position.set(-1.5, 0, 1.5)
+//    rectAreaLight.lookAt(new THREE.Vector3()) <-- this points the rectarea light to the center of the scene
+   scene.add(rectAreaLight)
+
+   const spotLight1 = new THREE.SpotLight(0x78ff00, 4.5, 10, Math.PI * 0.1, 0.25, 1) // spotlight takes 6 parameters: color, intensity, distance, angle(concentration), penumbra(edge sharpness), decay(light falloff)
+   spotLight1.position.set(0, 2, 3)
+   spotLight1.castShadow = true
+   scene.add(spotLight1, spotLight1.target) // must add a spotlight target to scene to move it around
+
+   const hemilitehelper = new THREE.HemisphereLightHelper(hemisphereLight, 0.2) // params are the hemi-lite to manipulate and the size
+   const dirLightHelper = new THREE.DirectionalLightHelper(directionalLight1, 0.2)
+   const pointLHelper = new THREE.PointLightHelper(pointLight1, 0.2)
+   const rectAreaLightHelper = new RectAreaLightHelper(rectAreaLight)
+   
+    //   gui.add(hemilitehelper, 'visible').name('Hemisphere Light Helper')
+    //   gui.add(pointLHelper, 'visible').name('Point Light 1 Helper')
+    //   gui.add(rectAreaLightHelper, 'visible').name('Rect Area Light Helper')
+    //   gui.add(dirLightHelper, 'visible').name('Directional Light 1 Helper')
+   //  wierd bug with the helpers where unticking the last helper causes everything to move to the center...
+
+//    const helpers = {
+//     hemi: hemilitehelper,
+//     dir: dirLightHelper,
+//     point: pointLHelper,
+//     rect: rectAreaLightHelper
+//    };
+
+//    Object.entries(helpers).forEach(([key, helper]) => {
+//         gui.add(helper, 'visible').name(`${key} helper visible`).onChange(value => {
+//             // Keep them in the scene, just hide
+//             helper.visible = value;
+//             // Force an update so the matrix stays valid
+//         });
+//     });
+
+    const helperFolder = gui.addFolder('Helpers');
+    let showHelpers = { value: true };
+    helperFolder.add(showHelpers, 'value').name('Show All Helpers').onChange(v => {
+    [hemilitehelper, dirLightHelper, pointLHelper, rectAreaLightHelper].forEach(h => h.visible = v);
+    });
+
+   gui.add(hemisphereLight, 'intensity').min(0).max(1).step(0.001).name('Hemisphere Light Intensity')
+   gui.add(directionalLight1, 'intensity').min(0).max(3).step(0.001).name('Directional Light 1 Intensity')
+   gui.add(ambientLight, 'intensity').min(0).max(3).step(0.001).name('Ambient Light Intensity')
+   gui.add(rectAreaLight, 'intensity').min(0).max(3).step(0.001).name('Rect Area Light Intensity')
+   gui.add(rectAreaLight.position, 'x').min(- 5).max(5).step(0.001).name('Rect Area Light X Position')
+   gui.add(rectAreaLight.position, 'y').min(- 5).max(5).step(0.001).name('Rect Area Light Y Position')
+   gui.add(rectAreaLight.position, 'z').min(- 5).max(5).step(0.001).name('Rect Area Light Z Position')
+   gui.add(rectAreaLight, 'width').min(0).max(10).step(0.001).name('Rect Area Light Width')
+   gui.add(rectAreaLight.rotation, 'y').min(0).max(6.3).step(0.001).name('Rect Area Light Rotate Y')
+   gui.add(spotLight1, 'intensity').min(0).max(3).step(0.001).name('Spot Light 1 Intensity')
+   gui.add(spotLight1.target.position, 'x').min(- 5).max(5).step(0.001).name('Spot Light 1 X Position')
+   gui.add(spotLight1.target.position, 'y').min(- 5).max(5).step(0.001).name('Spot Light 1 Y Position')
+   gui.add(spotLight1.target.position, 'z').min(- 5).max(5).step(0.001).name('Spot Light 1 Z Position')
+   gui.add(pointLight1, 'intensity').min(0).max(3).step(0.001).name('Point Light 1 Intensity')
+   gui.add(pointLight1.position, 'x').min(- 5).max(5).step(0.001).name('Point Light 1 X Position')
+   gui.add(pointLight1.position, 'y').min(- 5).max(5).step(0.001).name('Point Light 1 Y Position')
+   gui.add(pointLight1.position, 'z').min(- 5).max(5).step(0.001).name('Point Light 1 Z Position')
+   
+   scene.add(hemilitehelper, pointLHelper, dirLightHelper, rectAreaLightHelper)
+   /**
+     * Objects
+     */
+    // Material
+    const material = new THREE.MeshStandardMaterial()
+    material.roughness = 0.4
+
+    // Objects
+    const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 32, 32),
+        material
+    )
+    sphere.position.x = - 1.5
+
+    const cube = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.75, 0.75),
+        material
+    )
+    cube.castShadow = true
+
+    const torus = new THREE.Mesh(
+        new THREE.TorusGeometry(0.3, 0.2, 32, 64),
+        material
+    )
+    torus.position.x = 1.5
+
+    const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(5, 5),
+        material
+    )
+    plane.receiveShadow = true
+    plane.rotation.x = - Math.PI * 0.5
+    plane.position.y = - 0.65
+
+    scene.add(sphere, cube, torus, plane)
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      sizes.width / sizes.height,
+      0.1,
+      1000
+    );
+    camera.position.z = 3;
+    scene.add(camera);
+
+    
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasRef.current
+    });
+    renderer.setSize(sizes.width, sizes.height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 1);
+    renderer.shadowMap.enabled = true
+
+    // Controls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // Resize handler
+    const handleResize = () => {
+      sizes.width = window.innerWidth;
+      sizes.height = window.innerHeight;
+      camera.aspect = sizes.width / sizes.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(sizes.width, sizes.height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      console.log('window is resized');
+    };
+    window.addEventListener('resize', handleResize);
+
+    // Fullscreen toggle
+    const handleDblClick = () => {
+      const fullscreenElement =
+        document.fullscreenElement || document.webkitFullscreenElement;
+
+      if (!fullscreenElement) {
+        if (canvasRef.current.requestFullscreen) {
+          canvasRef.current.requestFullscreen();
+        } else if (canvasRef.current.webkitRequestFullscreen) {
+          canvasRef.current.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+      console.log('double clicked');
+    };
+    window.addEventListener('dblclick', handleDblClick);
+
+    // Animation loop
+    const clock = new THREE.Clock();
+    const tick = () => {
+      const elapsedTime = clock.getElapsedTime();
+
+      // Example animation
+      cube.rotation.y = elapsedTime;
+      cube.rotation.x = elapsedTime * 0.5;
+
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    };
+    tick();
+
+    return () => {
+      gui.destroy();
+      window.removeEventListener('keydown', toggleGUI);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('dblclick', handleDblClick);
+      renderer.dispose();
+      hemilitehelper.dispose();
+      pointLHelper.dispose();
+      dirLightHelper.dispose();
+      rectAreaLightHelper.dispose();
+
+      // geometry.dispose();
+      // material.dispose();
+    };
+
+}, []);
+
+  return (
+    <div>
+      <canvas
+        ref={canvasRef}
+        className="exampleOnScreen"
+        id="example_canvas"
+      ></canvas>
+    </div>
+  )
+}
+
+export default LightComponent
+
