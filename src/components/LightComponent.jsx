@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import { RectAreaLightHelper } from 'three/examples/jsm/helpers/RectAreaLightHelper.js';
+import { colorSpaceToWorking } from 'three/tsl';
 
 const sizes = {
   width: window.innerWidth,
@@ -43,8 +44,19 @@ function LightComponent() {
    const directionalLight1 = new THREE.DirectionalLight(0x00fffc, 0.9)
    directionalLight1.position.set(1, 0.25, 0)
    directionalLight1.castShadow = true
-   directionalLight1.shadow.mapSize.width = 1024 * 2
+   directionalLight1.shadow.mapSize.width = 1024 * 2 // can also make shadows blurry by dividing by 2 instead of multiplying
    directionalLight1.shadow.mapSize.height = 1024 * 2
+   directionalLight1.shadow.camera.left = -2
+   directionalLight1.shadow.camera.right = 2
+   directionalLight1.shadow.camera.top = 2
+   directionalLight1.shadow.camera.bottom = -2
+   directionalLight1.shadow.camera.near = 1
+   directionalLight1.shadow.camera.far = 6
+   directionalLight1.shadow.radius = 10
+
+   const directionalLightCamHelper = new THREE.CameraHelper(directionalLight1.shadow.camera)
+   directionalLightCamHelper.visible = false
+   scene.add(directionalLightCamHelper)
    
 
    const hemisphereLight = new THREE.HemisphereLight(0xff0000, 0x0000ff, 0.6) // hemilite takes 3 parameters: color1, color2, intensity. ff0000 is red, 0000ff is blue
@@ -64,6 +76,12 @@ function LightComponent() {
    spotLight1.position.set(0, 2, 3)
    spotLight1.castShadow = true
    scene.add(spotLight1, spotLight1.target) // must add a spotlight target to scene to move it around
+   const spotLightCamHelper = new THREE.CameraHelper(spotLight1.shadow.camera)
+   spotLight1.shadow.mapSize.width = 1024 / 2 // can also make shadows blurry by dividing by 2 instead of multiplying
+   spotLight1.shadow.camera.fov = 30
+   spotLight1.shadow.camera.near = 1
+   spotLight1.shadow.camera.far = 6
+   scene.add(spotLightCamHelper)
 
    const hemilitehelper = new THREE.HemisphereLightHelper(hemisphereLight, 0.2) // params are the hemi-lite to manipulate and the size
    const dirLightHelper = new THREE.DirectionalLightHelper(directionalLight1, 0.2)
@@ -94,7 +112,7 @@ function LightComponent() {
     const helperFolder = gui.addFolder('Helpers');
     let showHelpers = { value: true };
     helperFolder.add(showHelpers, 'value').name('Show All Helpers').onChange(v => {
-    [hemilitehelper, dirLightHelper, pointLHelper, rectAreaLightHelper].forEach(h => h.visible = v);
+    [hemilitehelper, dirLightHelper, pointLHelper, rectAreaLightHelper, spotLightCamHelper].forEach(h => h.visible = v);
     });
 
     const lightFolder = gui.addFolder('Lights');
@@ -123,6 +141,7 @@ function LightComponent() {
     // Material
     const material = new THREE.MeshStandardMaterial()
     material.roughness = 0.4
+    const material2 = new THREE.MeshStandardMaterial()
 
     // Objects
     const sphere = new THREE.Mesh(
@@ -155,6 +174,42 @@ function LightComponent() {
     plane.receiveShadow = true
     plane.rotation.x = - Math.PI * 0.5
     plane.position.y = - 0.65
+
+    const sphereTwo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 32, 32),
+        material
+    )
+    sphereTwo.castShadow = false
+    sphereTwo.receiveShadow = false
+    sphereTwo.position.x = 5
+
+    // Textures for plane
+    const textureLoader = new THREE.TextureLoader()
+    const bakedShadow = textureLoader.load('./textures/bakedShadow.jpg')
+    const simpleShadow = textureLoader.load('./textures/simpleShadow.png')
+    bakedShadow.colorSpace = THREE.SRGBColorSpace
+
+    const planeTwo = new THREE.Mesh(
+        new THREE.PlaneGeometry(5, 5),
+        material2
+    )
+    planeTwo.receiveShadow = false
+    planeTwo.rotation.x = - Math.PI * 0.5
+    planeTwo.position.x = 5
+    planeTwo.position.y = - 0.65
+
+    const sphereShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 1.5),
+        new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            alphaMap: simpleShadow
+        })
+    )
+    sphereShadow.position.x = sphereTwo.position.x;
+    sphereShadow.position.z = sphereTwo.position.z;
+    sphereShadow.rotation.x = - Math.PI * 0.5
+    sphereShadow.position.y = planeTwo.position.y + 0.03
 
     // Obj positions
 
@@ -191,7 +246,7 @@ function LightComponent() {
     torus.position.z = v;
     });
 
-    scene.add(sphere, cube, torus, plane)
+    scene.add(sphere, cube, torus, plane, planeTwo, sphereTwo, sphereShadow)
 
     // Camera
     const camera = new THREE.PerspectiveCamera(
@@ -257,6 +312,16 @@ function LightComponent() {
     const clock = new THREE.Clock();
     const tick = () => {
       const elapsedTime = clock.getElapsedTime();
+
+      sphereTwo.position.x = Math.cos(elapsedTime) * 1.5 + 4;
+      sphereTwo.position.z = Math.sin(elapsedTime) * 1.5;
+      sphereTwo.position.y = Math.abs(Math.sin(elapsedTime * 3));
+
+      sphereShadow.position.x = sphereTwo.position.x
+      sphereShadow.position.z = sphereTwo.position.z
+      sphereShadow.material.opacity = (1 - sphereTwo.position.y) * 0.3
+      const scale = 1 + sphereTwo.position.y * 0.5;
+    sphereShadow.scale.set(scale, scale, scale);
 
       // Example animation
       cube.rotation.y = elapsedTime;
